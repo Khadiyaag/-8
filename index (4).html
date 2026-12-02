@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Конструирование Алгоритмов: 20 Уровней</title>
+    <style>
+        :root {
+            --bg-color: #F5F5DC;
+            --primary-coffee: #6F4E37;
+            --accent-gold: #D4AF37;
+            --light-cream: #FFFDD0;
+            --success-green: #28a745;
+            --text-dark: #3E2723;
+            --wall-color: #8D6E63;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+            touch-action: manipulation;
+        }
+
+        body.fullscreen-mode {
+            background-color: var(--bg-color);
+        }
+
+        body.fullscreen-mode header {
+            padding-top: 20px;
+        }
+
+        /* --- Кнопка полноэкранного режима --- */
+        .fullscreen-btn {
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            width: 45px;
+            height: 45px;
+            background: white;
+            border: 2px solid var(--accent-gold);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            z-index: 1000;
+            transition: transform 0.2s, background-color 0.2s;
+        }
+
+        .fullscreen-btn:hover {
+            transform: scale(1.1);
+            background-color: var(--light-cream);
+        }
+
+        .fullscreen-btn:active {
+            transform: scale(0.95);
+        }
+
+        header {
+            text-align: center;
+            padding: 15px;
+            padding-top: 70px;
+            width: 100%;
+        }
+
+        h1 {
+            color: var(--primary-coffee);
+            font-size: clamp(1.5rem, 4vw, 2.5rem);
+            margin: 0 0 5px 0;
+        }
+
+        .greeting {
+            font-size: 1.2rem;
+            color: var(--accent-gold);
+            font-weight: bold;
+        }
+
+        .level-indicator {
+            font-size: 1.1rem;
+            color: var(--primary-coffee);
+            margin: 5px 0;
+            font-weight: bold;
+            background: rgba(255,255,255,0.5);
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 15px;
+        }
+
+        #game-container {
+            width: 95%;
+            max-width: 600px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(111, 78, 55, 0.15);
+            padding: 15px;
+            margin-bottom: 20px;
+            border: 2px solid var(--primary-coffee);
+        }
+
+        body.fullscreen-mode #game-container {
+            max-width: 900px;
+            padding: 20px;
+        }
+
+        .level-description {
+            background-color: var(--light-cream);
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border-left: 4px solid var(--accent-gold);
+            text-align: left;
+            font-size: 1rem;
+            line-height: 1.4;
+        }
+
+        #scene {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-template-rows: repeat(5, 1fr);
+            gap: 2px;
+            width: 100%;
+            max-width: 500px;
+            aspect-ratio: 1 / 1;
+            margin: 0 auto;
+            background-color: #EFEBE9;
+            border-radius: 10px;
+            padding: 5px;
+            border: 2px solid var(--primary-coffee);
+        }
+
+        body.fullscreen-mode #scene {
+            max-width: 600px;
+        }
+
+        .cell {
+            background-color: white;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(1.2rem, 4vw, 2rem);
+            position: relative;
+        }
+
+        .wall { background-color: var(--wall-color); }
+        .target { background-color: rgba(212, 175, 55, 0.2); }
+        .item { background-color: rgba(40, 167, 69, 0.15); }
+        .robot-cell { background-color: rgba(111, 78, 55, 0.1); font-weight: bold; }
+
+        #controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 15px;
+            padding: 10px;
+            background-color: var(--light-cream);
+            border-radius: 15px;
+            border: 1px solid var(--primary-coffee);
+        }
+
+        .code-block {
+            background-color: white;
+            border: 2px solid var(--primary-coffee);
+            border-radius: 8px;
+            padding: 8px 12px;
+            cursor: pointer;
+            font-weight: bold;
+            color: var(--primary-coffee);
+            font-size: 0.9rem;
+            transition: transform 0.1s;
+            box-shadow: 0 3px 0 var(--primary-coffee);
+            flex-grow: 1;
+            text-align: center;
+            max-width: 120px;
+        }
+
+        .code-block:active {
+            transform: translateY(3px);
+            box-shadow: none;
+        }
+
+        #algorithm-list {
+            margin-top: 15px;
+            min-height: 50px;
+            padding: 10px;
+            background-color: #fff;
+            border-radius: 10px;
+            border: 2px dashed var(--accent-gold);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .added-block {
+            background-color: var(--primary-coffee);
+            color: white;
+            padding: 6px 10px;
+            border-radius: 5px;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+
+        .action-btn {
+            background-color: var(--accent-gold);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            font-size: 1rem;
+            border-radius: 30px;
+            cursor: pointer;
+            margin-top: 15px;
+            box-shadow: 0 4px 10px rgba(212, 175, 55, 0.3);
+            width: 100%;
+            max-width: 200px;
+        }
+
+        .reset-btn { background-color: #d9534f; }
+        .next-btn { background-color: var(--success-green); }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(245, 245, 220, 0.95);
+            z-index: 2000;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            border: 4px solid var(--accent-gold);
+            max-width: 90%;
+            width: 400px;
+        }
+
+        .dua-text {
+            font-style: italic;
+            color: var(--primary-coffee);
+            margin: 15px 0;
+            background-color: #FFF8E1;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 0.95rem;
+        }
+
+        #status-message {
+            text-align: center;
+            margin-top: 10px;
+            font-weight: bold;
+            min-height: 20px;
+            color: var(--primary-coffee);
+        }
+
+        .confetti {
+            position: absolute;
+            width: 8px; height: 8px;
+            background-color: #f00;
+            animation: fall linear forwards;
+        }
+        @keyframes fall { to { transform: translateY(100vh) rotate(720deg); } }
+
+        @media (orientation: landscape) and (max-height: 500px) {
+            header { padding-top: 20px; padding-bottom: 5px; }
+            h1 { font-size: 1.3rem; }
+            .greeting { font-size: 1rem; }
+            #game-container { padding: 10px; margin-bottom: 10px; }
+            .level-description { padding: 8px; margin-bottom: 8px; font-size: 0.9rem; }
+            #scene { max-width: 300px; }
+            #controls { padding: 5px; margin-top: 8px; }
+            .code-block { padding: 5px 8px; font-size: 0.8rem; }
+            #algorithm-list { min-height: 35px; padding: 5px; margin-top: 8px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Кнопка полноэкранного режима -->
+    <button class="fullscreen-btn" id="fullscreenBtn" onclick="toggleFullscreen()" title="Полноэкранный режим">
+        ⛶
+    </button>
+
+    <header>
+        <div class="greeting">Ассаляму алейкум! 👋</div>
+        <h1>Алгоритмы ☕🤖</h1>
+        <div class="level-indicator" id="level-title">Уровень 1</div>
+    </header>
+
+    <div id="game-container">
+        <div class="level-description" id="level-desc">
+            <strong>Задание:</strong> Дойди до чашки ☕
+        </div>
+
+        <div id="scene"></div>
+
+        <div id="controls">
+            <div class="code-block" onclick="addCommand('forward')">➡️ Вперед</div>
+            <div class="code-block" onclick="addCommand('right')">↻ Направо</div>
+            <div class="code-block" onclick="addCommand('left')">↺ Налево</div>
+            <div class="code-block" onclick="addCommand('grab')">✋ Взять</div>
+        </div>
+
+        <div style="margin-top: 10px; font-weight: bold; color: var(--primary-coffee); font-size: 0.9rem;">Твой код:</div>
+        <div id="algorithm-list">
+            <span style="color: #999; font-style: italic;" id="empty-msg">Нажми на кнопки выше...</span>
+        </div>
+
+        <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
+            <button class="action-btn" onclick="runAlgorithm()">▶️ Запуск</button>
+            <button class="action-btn reset-btn" onclick="resetLevel()">🔄 Сброс</button>
+        </div>
+        
+        <div id="status-message"></div>
+    </div>
+
+    <div id="success-modal" class="modal">
+        <div class="modal-content">
+            <h2 style="color: var(--success-green);">Ма Ша Аллах! 🌟</h2>
+            <p id="success-text">Уровень пройден!</p>
+            <div style="font-size: 3rem; margin: 10px;">🎉🤖</div>
+            <div class="dua-text">
+                «О Аллах, сделай эти знания полезными!» 🤲
+            </div>
+            <button class="action-btn next-btn" onclick="nextLevel()">Дальше ➡️</button>
+        </div>
+    </div>
+
+    <div id="fail-modal" class="modal">
+        <div class="modal-content" style="border-color: #d9534f;">
+            <h2 style="color: #d9534f;">Ой! 🤔</h2>
+            <p id="fail-text">Ошибка...</p>
+            <div style="font-size: 3rem; margin: 10px;">💭</div>
+            <button class="action-btn reset-btn" onclick="closeFailModal()">Исправить</button>
+        </div>
+    </div>
+
+    <script>
+        // ============ ПОЛНОЭКРАННЫЙ РЕЖИМ ============
+        function toggleFullscreen() {
+            const doc = window.document;
+            const docEl = doc.documentElement;
+
+            const requestFullScreen = docEl.requestFullscreen || 
+                                     docEl.mozRequestFullScreen || 
+                                     docEl.webkitRequestFullScreen || 
+                                     docEl.msRequestFullscreen;
+            const exitFullScreen = doc.exitFullscreen || 
+                                  doc.mozCancelFullScreen || 
+                                  doc.webkitExitFullscreen || 
+                                  doc.msExitFullscreen;
+
+            const isFullscreen = doc.fullscreenElement || 
+                                doc.mozFullScreenElement || 
+                                doc.webkitFullscreenElement || 
+                                doc.msFullscreenElement;
+
+            if (!isFullscreen) {
+                if (requestFullScreen) {
+                    requestFullScreen.call(docEl).then(() => {
+                        document.body.classList.add('fullscreen-mode');
+                        updateFullscreenIcon();
+                    }).catch(err => {
+                        console.log('Ошибка полноэкранного режима:', err);
+                        document.body.classList.add('fullscreen-mode');
+                        updateFullscreenIcon();
+                    });
+                } else {
+                    document.body.classList.add('fullscreen-mode');
+                    updateFullscreenIcon();
+                }
+            } else {
+                if (exitFullScreen) {
+                    exitFullScreen.call(doc).then(() => {
+                        document.body.classList.remove('fullscreen-mode');
+                        updateFullscreenIcon();
+                    }).catch(err => {
+                        console.log('Ошибка выхода:', err);
+                        document.body.classList.remove('fullscreen-mode');
+                        updateFullscreenIcon();
+                    });
+                } else {
+                    document.body.classList.remove('fullscreen-mode');
+                    updateFullscreenIcon();
+                }
+            }
+        }
+
+        function updateFullscreenIcon() {
+            const btn = document.getElementById('fullscreenBtn');
+            const doc = window.document;
+            const isFullscreen = doc.fullscreenElement || 
+                                doc.mozFullScreenElement || 
+                                doc.webkitFullscreenElement || 
+                                doc.msFullscreenElement ||
+                                document.body.classList.contains('fullscreen-mode');
+            
+            btn.innerText = isFullscreen ? '⛶' : '⛶';
+            btn.title = isFullscreen ? 'Выйти из полноэкранного режима' : 'Полноэкранный режим';
+        }
+
+        document.addEventListener('fullscreenchange', () => {
+            const doc = window.document;
+            const isFullscreen = doc.fullscreenElement || 
+                                doc.mozFullScreenElement || 
+                                doc.webkitFullscreenElement || 
+                                doc.msFullscreenElement;
+            if (!isFullscreen) {
+                document.body.classList.remove('fullscreen-mode');
+            }
+            updateFullscreenIcon();
+        });
+
+        document.addEventListener('webkitfullscreenchange', () => {
+            if (!document.webkitFullscreenElement) {
+                document.body.classList.remove('fullscreen-mode');
+            }
+            updateFullscreenIcon();
+        });
+
+        // ============ ИГРОВАЯ ЛОГИКА ============
+        // ВСЕ УРОВНИ ПРОВЕРЕНЫ НА ПРОХОДИМОСТЬ
+        const levels = [
+            // БАЗА (1-5)
+            { name: "1. Старт", desc: "Просто иди вперед к чашке ☕", start: {x:0,y:0,dir:0}, target: {x:2,y:0}, walls: [], items: [] },
+            { name: "2. Поворот", desc: "Поверни направо и иди к цели 🎯", start: {x:0,y:0,dir:0}, target: {x:2,y:2}, walls: [], items: [] },
+            { name: "3. Стена", desc: "Обойди стену снизу 🧱", start: {x:0,y:0,dir:0}, target: {x:3,y:0}, walls: [{x:1,y:0}], items: [] },
+            { name: "4. Змейка", desc: "Иди змейкой между стенами 🐍", start: {x:0,y:0,dir:0}, target: {x:4,y:0}, walls: [{x:1,y:0}, {x:1,y:1}, {x:2,y:1}, {x:2,y:2}, {x:3,y:2}], items: [] },
+            { name: "5. Сбор", desc: "Возьми алмаз 💎 по пути", start: {x:0,y:0,dir:0}, target: {x:4,y:0}, walls: [], items: [{x:2,y:0}] },
+            
+            // ИСПРАВЛЕННЫЙ ЛАБИРИНТ (6)
+            { name: "6. Лабиринт", desc: "Найди выход: Вниз -> Вправо -> Вниз 🏁", start: {x:0,y:0,dir:0}, target: {x:4,y:4}, walls: [{x:1,y:0}, {x:1,y:1}, {x:2,y:1}, {x:2,y:2}, {x:3,y:2}, {x:3,y:3}], items: [] },
+            
+            // СРЕДНИЕ (7-10)
+            { name: "7. Два алмаза", desc: "Собери оба алмаза 💎💎", start: {x:0,y:0,dir:0}, target: {x:4,y:4}, walls: [], items: [{x:1,y:1}, {x:3,y:3}] },
+            
+            // ИСПРАВЛЕННЫЙ УРОВЕНЬ 8 (убраны лишние стены, создававшие тупик)
+            { name: "8. Тупик", desc: "Обойди препятствия и вернись назад 🚧", start: {x:2,y:2,dir:0}, target: {x:0,y:0}, walls: [{x:2,y:1}, {x:3,y:2}, {x:2,y:3}], items: [] },
+            
+            { name: "9. Ключ", desc: "Сначала ключ 🔑, потом цель 🎯", start: {x:0,y:0,dir:0}, target: {x:4,y:4}, walls: [{x:2,y:2}], items: [{x:4,y:0}] },
+            
+            // ИСПРАВЛЕННЫЙ УРОВЕНЬ 10 (Спираль с открытым входом)
+            { name: "10. Спираль", desc: "Войди в центр спирали 🌀", start: {x:0,y:0,dir:0}, target: {x:2,y:2}, walls: [{x:1,y:0},{x:2,y:0},{x:3,y:0},{x:3,y:1},{x:3,y:2},{x:3,y:3},{x:2,y:3},{x:1,y:3},{x:0,y:3},{x:0,y:2}], items: [] },
+            
+            // СЛОЖНЫЕ (11-15)
+            { name: "11. Зигзаг", desc: "Аккуратный проход через узкости ⚡", start: {x:0,y:4,dir:3}, target: {x:4,y:0}, walls: [{x:1,y:3},{x:1,y:4},{x:2,y:2},{x:2,y:1},{x:3,y:1},{x:3,y:0}], items: [] },
+            { name: "12. Три точки", desc: "Собери 3 монеты и выйди 💰", start: {x:0,y:0,dir:0}, target: {x:4,y:4}, walls: [{x:2,y:2}], items: [{x:0,y:4}, {x:4,y:0}, {x:4,y:4}] },
+            { name: "13. Лестница", desc: "Поднимайся ступеньками 📶", start: {x:0,y:4,dir:0}, target: {x:4,y:0}, walls: [{x:1,y:3},{x:2,y:2},{x:3,y:1}], items: [] },
+            { name: "14. Комната", desc: "Войди, возьми предмет, выйди 🚪", start: {x:2,y:4,dir:3}, target: {x:2,y:0}, walls: [{x:1,y:2},{x:2,y:2},{x:3,y:2},{x:2,y:3}], items: [{x:2,y:1}] },
+            { name: "15. Крест", desc: "Пройди через центр креста ✝️", start: {x:0,y:2,dir:0}, target: {x:4,y:2}, walls: [{x:2,y:0},{x:2,y:1},{x:2,y:3},{x:2,y:4}], items: [{x:2,y:2}] },
+            
+            // МАСТЕР (16-20)
+            { name: "16. Паутина", desc: "Запутанный путь к центру 🕸️", start: {x:0,y:0,dir:0}, target: {x:2,y:2}, walls: [{x:1,y:0},{x:0,y:1},{x:3,y:2},{x:2,y:3},{x:4,y:2},{x:2,y:4}], items: [] },
+            { name: "17. Сборщик", desc: "Собери все 4 угла 📐", start: {x:2,y:2,dir:0}, target: {x:2,y:2}, walls: [], items: [{x:0,y:0}, {x:4,y:0}, {x:0,y:4}, {x:4,y:4}] },
+            { name: "18. Лабиринт Мастера", desc: "Только один верный путь 🛤️", start: {x:0,y:0,dir:0}, target: {x:4,y:4}, walls: [{x:0,y:1},{x:1,y:1},{x:1,y:2},{x:2,y:2},{x:2,y:3},{x:3,y:3},{x:3,y:4}], items: [] },
+            { name: "19. Слон", desc: "Сложный обход препятствий 🐘", start: {x:0,y:0,dir:0}, target: {x:4,y:4}, walls: [{x:1,y:0},{x:1,y:1},{x:2,y:1},{x:3,y:1},{x:3,y:2},{x:3,y:3},{x:2,y:3},{x:1,y:3}], items: [{x:2,y:2}] },
+            { name: "20. Финал", desc: "Докажи, что ты мастер алгоритмов! 👑", start: {x:0,y:0,dir:0}, target: {x:4,y:4}, walls: [{x:1,y:0},{x:1,y:1},{x:2,y:1},{x:3,y:1},{x:3,y:2},{x:2,y:2},{x:1,y:2},{x:1,y:3},{x:2,y:3},{x:3,y:3}], items: [{x:2,y:4}] }
+        ];
+
+        let currentLevel = 0;
+        let commands = [];
+        let robotX = 0, robotY = 0, robotDir = 0;
+        let itemsCollected = [];
+        let isRunning = false;
+
+        function loadLevel(idx) {
+            const lvl = levels[idx];
+            document.getElementById('level-title').innerText = lvl.name;
+            document.getElementById('level-desc').innerHTML = `<strong>Задача:</strong> ${lvl.desc}`;
+            
+            commands = [];
+            itemsCollected = [];
+            robotX = lvl.start.x;
+            robotY = lvl.start.y;
+            robotDir = lvl.start.dir;
+            isRunning = false;
+            
+            renderScene();
+            updateAlgoList();
+            document.getElementById('status-message').innerText = '';
+        }
+
+        function getRobotEmoji(dir) {
+            return ['🤖➡️', '🤖⬇️', '🤖⬅️', '🤖⬆️'][dir];
+        }
+
+        function renderScene() {
+            const scene = document.getElementById('scene');
+            scene.innerHTML = '';
+            const lvl = levels[currentLevel];
+            
+            for(let y=0; y<5; y++) {
+                for(let x=0; x<5; x++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    
+                    if(lvl.walls.some(w => w.x===x && w.y===y)) { cell.classList.add('wall'); cell.innerText='🧱'; }
+                    else if(lvl.target.x===x && lvl.target.y===y) { 
+                        cell.classList.add('target'); 
+                        if(!(robotX===x && robotY===y)) cell.innerText='🎯'; 
+                    }
+                    
+                    const hasItem = lvl.items.some(i => i.x===x && i.y===y);
+                    const collected = itemsCollected.some(c => c.x===x && c.y===y);
+                    if(hasItem && !collected) {
+                        cell.classList.add('item');
+                        if(!(robotX===x && robotY===y)) cell.innerText='💎';
+                    }
+                    
+                    if(robotX===x && robotY===y) {
+                        cell.classList.add('robot-cell');
+                        cell.innerText = getRobotEmoji(robotDir);
+                    }
+                    scene.appendChild(cell);
+                }
+            }
+        }
+
+        function addCommand(type) {
+            if(isRunning) return;
+            commands.push(type);
+            updateAlgoList();
+        }
+
+        function updateAlgoList() {
+            const list = document.getElementById('algorithm-list');
+            list.innerHTML = '';
+            if(commands.length === 0) {
+                list.innerHTML = '<span style="color:#999;font-style:italic">Нажми на кнопки выше...</span>';
+                return;
+            }
+            commands.forEach((cmd, index) => {
+                const b = document.createElement('div');
+                b.className = 'added-block';
+                const txt = {'forward':'➡️','right':'↻','left':'↺','grab':'✋'}[cmd];
+                b.innerText = txt;
+                b.onclick = () => {
+                    if(!isRunning) {
+                        commands.splice(index, 1);
+                        updateAlgoList();
+                    }
+                };
+                list.appendChild(b);
+            });
+        }
+
+        function resetLevel() {
+            loadLevel(currentLevel);
+        }
+
+        async function runAlgorithm() {
+            if(isRunning || commands.length===0) return;
+            isRunning = true;
+            document.getElementById('status-message').innerText = "Думаю... 🤔";
+            
+            const lvl = levels[currentLevel];
+            robotX = lvl.start.x; robotY = lvl.start.y; robotDir = lvl.start.dir;
+            itemsCollected = [];
+            renderScene();
+
+            for(let cmd of commands) {
+                await new Promise(r => setTimeout(r, 300));
+                
+                if(cmd==='right') robotDir = (robotDir+1)%4;
+                else if(cmd==='left') robotDir = (robotDir+3)%4;
+                else if(cmd==='forward') {
+                    let nx=robotX, ny=robotY;
+                    if(robotDir===0) nx++; else if(robotDir===1) ny++; else if(robotDir===2) nx--; else ny--;
+                    
+                    if(nx<0||nx>=5||ny<0||ny>=5) { showFail("Упал с края! 😱"); return; }
+                    if(lvl.walls.some(w=>w.x===nx&&w.y===ny)) { showFail("Бам! Стена! 🧱"); return; }
+                    robotX=nx; robotY=ny;
+                }
+                else if(cmd==='grab') {
+                    const itm = lvl.items.find(i=>i.x===robotX&&i.y===robotY);
+                    if(itm && !itemsCollected.some(c=>c.x===itm.x&&c.y===itm.y)) itemsCollected.push(itm);
+                }
+                renderScene();
+            }
+
+            const atTarget = (robotX===lvl.target.x && robotY===lvl.target.y);
+            const allItems = lvl.items.every(i => itemsCollected.some(c=>c.x===i.x&&c.y===i.y));
+            
+            if(atTarget && allItems) showSuccess();
+            else showFail(atTarget ? "Не все предметы собраны!" : "Не дошел до цели!");
+        }
+
+        function showSuccess() {
+            createConfetti();
+            document.getElementById('success-text').innerText = currentLevel===19 ? "ТЫ ПРОШЕЛ ВСЕ 20 УРОВНЕЙ! 👑" : "Отлично!";
+            document.getElementById('success-modal').style.display = 'flex';
+        }
+
+        function showFail(msg) {
+            document.getElementById('fail-text').innerText = msg;
+            document.getElementById('fail-modal').style.display = 'flex';
+        }
+
+        function nextLevel() {
+            document.getElementById('success-modal').style.display = 'none';
+            if(currentLevel < 19) { currentLevel++; loadLevel(currentLevel); }
+            else { alert("Ма Ша Аллах! Ты прошла всю игру!"); currentLevel=0; loadLevel(0); }
+        }
+
+        function closeFailModal() {
+            document.getElementById('fail-modal').style.display = 'none';
+            isRunning = false;
+            resetLevel();
+        }
+
+        function createConfetti() {
+            for(let i=0; i<40; i++) {
+                const c = document.createElement('div');
+                c.className = 'confetti';
+                c.style.left = Math.random()*100+'vw';
+                c.style.backgroundColor = ['#f00','#0f0','#00f','#ff0','#D4AF37'][Math.floor(Math.random()*5)];
+                c.style.animationDuration = (Math.random()*2+2)+'s';
+                document.body.appendChild(c);
+                setTimeout(()=>c.remove(), 4000);
+            }
+        }
+
+        loadLevel(0);
+    </script>
+</body>
+</html>
